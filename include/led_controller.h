@@ -35,6 +35,8 @@ public:
   void rainbowEffect(uint8_t wait = 20);
   void alternatingSections(uint32_t color1, uint32_t color2, uint8_t wait = 200, uint8_t cycles = 3);
   void breathingEffect(uint32_t color, uint8_t cycles = 2);
+  void fillAll(uint32_t color);
+  void fillUserColor();
   
   // セクション制御
   void colorWipeSection(uint32_t color, uint8_t wait, uint16_t start, uint16_t end);

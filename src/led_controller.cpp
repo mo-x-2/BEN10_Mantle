@@ -98,13 +98,14 @@ void LEDController::stopContinuousPattern() {
 }
 
 void LEDController::executeWPattern() {
-  Serial.println("Executing W pattern: Ripple effect (blue)");
-  rippleEffect(color(0, 0, 255), 30);
+  Serial.println("Executing W pattern: Ripple effect (user color)");
+  rippleEffect(color(userR, userG, userB), 30);
 }
 
 void LEDController::executeOPattern() {
-  Serial.println("Executing O pattern: Rainbow effect");
-  rainbowEffect(20);
+  Serial.println("Executing O pattern: Alternating halves (user color)");
+  // 初回実行時に状態をリセット
+  patternState = 0;
 }
 
 void LEDController::executeLPattern() {
@@ -124,8 +125,8 @@ void LEDController::updateWPattern() {
     // 中央から外側へ
     for(uint16_t i = 0; i <= ripplePos; i++) {
       uint16_t center = ledCount / 2;
-      if (center + i < ledCount) strip.setPixelColor(center + i, color(0, 0, 255));
-      if (center - i < ledCount && i > 0) strip.setPixelColor(center - i, color(0, 0, 255));
+      if (center + i < ledCount) strip.setPixelColor(center + i, color(userR, userG, userB));
+      if (center - i < ledCount && i > 0) strip.setPixelColor(center - i, color(userR, userG, userB));
     }
     ripplePos++;
     if (ripplePos >= ledCount / 2) {
@@ -136,8 +137,8 @@ void LEDController::updateWPattern() {
     // 外側から中央へ
     for(uint16_t i = 0; i <= ripplePos; i++) {
       uint16_t center = ledCount / 2;
-      if (center + i < ledCount) strip.setPixelColor(center + i, color(0, 0, 255));
-      if (center - i < ledCount && i > 0) strip.setPixelColor(center - i, color(0, 0, 255));
+      if (center + i < ledCount) strip.setPixelColor(center + i, color(userR, userG, userB));
+      if (center - i < ledCount && i > 0) strip.setPixelColor(center - i, color(userR, userG, userB));
     }
     ripplePos--;
     if (ripplePos == 0) {
@@ -149,15 +150,27 @@ void LEDController::updateWPattern() {
 }
 
 void LEDController::updateOPattern() {
-  // レインボー効果の継続実行
-  static uint8_t rainbowOffset = 0;
-  
-  for(uint16_t i = 0; i < ledCount; i++) {
-    strip.setPixelColor(i, wheel((i + rainbowOffset) & 255));
+  // ユーザ色で左右セクションの交互点滅（識別性重視）
+  static uint8_t holdCounter = 0;   // 点灯保持フレーム数
+  static bool firstHalfOn = false;  // 左半分(0..49)が点灯中かどうか
+
+  // 約 50ms x 6 ≒ 300ms 間隔で切替
+  if (++holdCounter >= 6) {
+    holdCounter = 0;
+    firstHalfOn = !firstHalfOn;
+  }
+
+  // 左半分と右半分を交互にユーザ色で点灯
+  for (uint16_t i = 0; i < ledCount; i++) {
+    bool isFirstHalf = (i < ledCount / 2);
+    bool on = (isFirstHalf == firstHalfOn);
+    if (on) {
+      strip.setPixelColor(i, color(userR, userG, userB));
+    } else {
+      strip.setPixelColor(i, 0);
+    }
   }
   strip.show();
-  
-  rainbowOffset++;
 }
 
 void LEDController::updateLPattern() {
@@ -322,6 +335,17 @@ void LEDController::breathingEffect(uint32_t color, uint8_t cycles) {
   }
   
   strip.setBrightness(originalBrightness); // 明度を元に戻す
+}
+
+void LEDController::fillAll(uint32_t c) {
+  for (uint16_t i = 0; i < ledCount; i++) {
+    strip.setPixelColor(i, c);
+  }
+  strip.show();
+}
+
+void LEDController::fillUserColor() {
+  fillAll(color(userR, userG, userB));
 }
 
 void LEDController::colorWipeSection(uint32_t color, uint8_t wait, uint16_t start, uint16_t end) {
